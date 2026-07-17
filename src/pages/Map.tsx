@@ -1,3 +1,17 @@
+import {
+  generateDemoRoutes,
+  generateDemoSafetyPoints,
+} from "../utils/safetyScoring";
+import L from "leaflet";
+import markerIcon from "leaflet/dist/images/marker-icon.png";
+import markerShadow from "leaflet/dist/images/marker-shadow.png";
+
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
 import SafetyMap from "../components/SafetyMap.tsx";
 import { useState } from 'react';
 import type { Location, Route, SafetyPoint } from "../types";
@@ -7,7 +21,7 @@ import LocationSearch from "../components/LocationSearch";
 import RouteCard from "../components/RouteCard";
 import SOSButton from "../components/SOSButton";
 import TripSharing from "../components/TripSharing";
-import { SettingsPanel } from "../components/SettingPanel.tsx";
+import { SettingsPanel } from "../components/SettingsPanel.tsx";
 export default function MapView() {const [origin] = useState<Location | null>({
   lat: 26.9124,
   lng: 75.7873,
@@ -20,11 +34,13 @@ const [destination] = useState<Location | null>({
   address: "MI Road",
 });
 
-const [routes] = useState<Route[]>([]);
+const [routes, setRoutes] = useState<Route[]>([]);
 
-const [selectedRoute] = useState<Route | null>(null);
+const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
 
-const [safetyPoints] = useState<SafetyPoint[]>([]);
+const [safetyPoints] = useState<SafetyPoint[]>(
+  generateDemoSafetyPoints()
+);
 
 const [currentLocation] = useState<Location | null>({
   lat: 26.9124,
@@ -34,6 +50,18 @@ const [currentLocation] = useState<Location | null>({
 const [from, setFrom] = useState("");
 
 const [to, setTo] = useState("");
+const handleFindRoute = () => {
+  if (!origin || !destination) return;
+
+  const generatedRoutes = generateDemoRoutes(
+    origin,
+    destination,
+    false
+  );
+
+  setRoutes(generatedRoutes);
+  setSelectedRoute(generatedRoutes[0]);
+};
   
 
   return (
@@ -56,8 +84,14 @@ const [to, setTo] = useState("");
   onChange={setTo}
   isNightMode={false}
 />
+<button
+  onClick={handleFindRoute}
+  className="w-full rounded-lg bg-blue-600 py-2 text-white hover:bg-blue-700"
+>
+  Find Safe Route
+</button>
 
-  <RouteCard />
+  
 
   <div className="bg-slate-900/95 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl hidden md:block">
 
@@ -67,17 +101,19 @@ const [to, setTo] = useState("");
     </h3>
 
     <div className="space-y-3">
-      {MOCK_HAZARDS.map(h => (
+      {safetyPoints.map(h => (
         <div key={h.id} className="flex justify-between items-center text-sm p-2 hover:bg-slate-800 rounded-lg cursor-pointer">
 
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${
-              h.severity === 'Critical'
-              ? 'bg-red-500'
-              : h.severity === 'High'
-              ? 'bg-orange-500'
-              : 'bg-yellow-500'
-            }`} />
+            <div
+  className={`w-2 h-2 rounded-full ${
+    (h.severity ?? 0) >= 60
+      ? "bg-red-500"
+      : (h.severity ?? 0) >= 30
+      ? "bg-orange-500"
+      : "bg-green-500"
+  }`}
+/>
 
             <span className="text-slate-300">
               {h.type}
@@ -85,7 +121,7 @@ const [to, setTo] = useState("");
           </div>
 
           <span className="text-slate-500 text-xs">
-            {h.time}
+            {h.name}
           </span>
 
         </div>
@@ -93,6 +129,16 @@ const [to, setTo] = useState("");
     </div>
 
   </div>
+  {routes.map((route, index) => (
+  <RouteCard
+    key={route.id}
+    route={route}
+    rank={index + 1}
+    isSelected={selectedRoute?.id === route.id}
+    onSelect={() => setSelectedRoute(route)}
+    isNightMode={false}
+  />
+))}
 
 </div>
           
@@ -104,16 +150,16 @@ const [to, setTo] = useState("");
 
   <TripSharing />
 
-  <SettingsPanel
+  {/*<SettingsPanel
   isOpen={true}
   onClose={() => {}}
   isNightMode={false}
-/>
+/>*/}
 
 </div>
 
       {/* Map Placeholder */}
-      <div className="flex-1 rounded-2xl overflow-hidden border border-slate-700">
+      <div className="flex-1 h-[500px] rounded-2xl overflow-hidden border border-slate-700">
   <SafetyMap
   origin={origin}
   destination={destination}
@@ -122,7 +168,7 @@ const [to, setTo] = useState("");
   safetyPoints={safetyPoints}
   isNightMode={false}
   currentLocation={currentLocation}
-  onRouteSelect={() => {}}
+  onRouteSelect={setSelectedRoute}
 />
 </div>
        

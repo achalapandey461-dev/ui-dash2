@@ -1,4 +1,4 @@
-
+import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import {
   MapContainer,
@@ -10,7 +10,7 @@ import {
 } from "react-leaflet";
 
 import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+
 
 import type { Location, Route, SafetyPoint } from "../types/index";
 
@@ -106,9 +106,11 @@ export default function SafetyMap({
     <MapContainer
       center={center}
       zoom={15}
+      scrollWheelZoom={true}
+  dragging={true}
       style={{
         width: "100%",
-        height: "100%",
+        height: "500px",
         zIndex:0,
       }}
     >
@@ -189,47 +191,25 @@ export default function SafetyMap({
         </Marker>
       )}
             {/* Safety Points */}
-      {safetyPoints.map((point) => (
-        <Marker
-          key={point.id}
-          position={[
-            point.location.lat,
-            point.location.lng,
-          ]}
-          icon={markerIcon}
-        >
-          <Popup>
-            <div style={{ minWidth: "180px" }}>
-              <h3
-                style={{
-                  margin: 0,
-                  color: "#2563eb",
-                  fontSize: "16px",
-                }}
-              >
-                {point.name}
-              </h3>
+   {/* Safety Points */}
+{safetyPoints?.map((point, i) => {
+  if (!point?.location?.lat || !point?.location?.lng) return null;
 
-              <p
-                style={{
-                  marginTop: "6px",
-                  marginBottom: "4px",
-                }}
-              >
-                Type :
-                <strong> {point.type}</strong>
-              </p>
-
-              {"severity" in point && (
-                <p>
-                  Severity :
-                  <strong> {point.severity}</strong>
-                </p>
-              )}
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+  return (
+    <Marker
+      key={point.id || i}
+      position={[point.location.lat, point.location.lng]}
+      icon={markerIcon}
+    >
+      <Popup>
+        <div style={{ minWidth: "180px" }}>
+          <h3>{point.name}</h3>
+          <p>Type: {point.type}</p>
+        </div>
+      </Popup>
+    </Marker>
+  );
+})}
 
       {/* Night Overlay */}
       
